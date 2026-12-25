@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OMF Hire Desk | B2B Partner Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="omf-config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background: #F1F5F9; -webkit-font-smoothing: antialiased; }
+    html, body { overflow-x: hidden; width: 100%; margin: 0; padding: 0; box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: inherit; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- GMAIL LOGIN GATE -->
+  <div id="hireLoginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-[380px] bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center mx-auto shadow-md">B2B</div>
+        <h1 class="text-lg font-extrabold text-slate-900">OMF Hire Desk</h1>
+        <p class="text-xs text-slate-500">Sign in with your business Gmail to submit campaigns, track Admin approval, and chat in Inbox.</p>
+      </div>
+      <form onsubmit="handlePartnerLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Company / Studio Name</label>
+          <input type="text" id="loginCompany" required placeholder="e.g. RapidLog India / Deccan Media" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Gmail ID</label>
+          <input type="email" id="loginEmail" required placeholder="company@gmail.com" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2">
+          <i data-lucide="mail" class="w-4 h-4"></i> Continue with Gmail
+        </button>
+      </form>
+      <p class="text-[10px] text-center text-slate-400">Uses shared <code class="bg-slate-100 px-1 rounded">omf-config.js</code></p>
+    </div>
+  </div>
+
+  <!-- MAIN HIRE DESK APP -->
+  <div id="hireApp" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-md">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center flex-shrink-0">B2B</div>
+        <div class="min-w-0">
+          <h1 id="headerCompany" class="text-sm font-bold leading-tight truncate">OMF Partner</h1>
+          <p id="headerEmail" class="text-[11px] font-mono text-indigo-300 leading-none truncate">partner@gmail.com</p>
+        </div>
+      </div>
+      <button onclick="logoutPartner()" class="bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex-shrink-0">Logout</button>
+    </header>
+
+    <nav class="sticky top-[56px] z-30 bg-white border-b border-slate-200 px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchHireTab('share')" data-htab="share" class="htab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Share &amp; Earn</button>
+      <button onclick="switchHireTab('watch')" data-htab="watch" class="htab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Watch &amp; Earn / Film Review</button>
+      <button onclick="switchHireTab('hire')" data-htab="hire" class="htab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Hire Members</button>
+      <button onclick="switchHireTab('status')" data-htab="status" class="htab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 flex items-center gap-1">
+        My Submissions <span id="subCount" class="bg-slate-200 text-slate-800 text-[9px] px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchHireTab('inbox')" data-htab="inbox" class="htab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 flex items-center gap-1">
+        Admin Inbox <span id="inboxCountBadge" class="bg-indigo-100 text-indigo-800 text-[9px] px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+    </nav>
+
+    <main class="flex-1 w-full max-w-[680px] mx-auto p-3.5 space-y-4">
+      <!-- TAB 1: SHARE & EARN -->
+      <section id="htab-share" class="hire-tab space-y-3 animate-fade-in">
+        <div class="bg-gradient-to-br from-emerald-700 to-slate-900 text-white rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-200">B2B Promotion</p>
+          <h2 class="text-base font-bold mt-0.5">Submit Share &amp; Earn Link Campaign</h2>
+          <p class="text-xs text-emerald-100/90 mt-1">Promote your website, app, or offer through verified OMF members.</p>
+        </div>
+        <form onsubmit="submitShareCampaign(event)" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Campaign Title *</label>
+            <input type="text" id="sTitle" required placeholder="e.g. Festive App Download &amp; Signup Offer" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Target Link / URL to Share *</label>
+            <input type="url" id="sUrl" required placeholder="https://yourcompany.com/offer" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Per Share (₹) *</label>
+              <input type="number" id="sPerShare" required min="1" placeholder="5" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Per Click (₹) *</label>
+              <input type="number" id="sPerClick" required min="0.5" step="0.5" placeholder="2" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Budget Cap (₹)</label>
+              <input type="number" id="sBudget" placeholder="10000" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Short Description *</label>
+            <textarea id="sDesc" rows="2" required placeholder="Clear rules &amp; bonus payout details for members..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs">Submit for Admin Approval</button>
+        </form>
+      </section>
+
+      <!-- TAB 2: WATCH & EARN -->
+      <section id="htab-watch" class="hire-tab hidden space-y-3 animate-fade-in">
+        <div class="bg-gradient-to-br from-amber-600 to-slate-900 text-white rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200">Film / Trailer / Brand Ads</p>
+          <h2 class="text-base font-bold mt-0.5">Watch &amp; Earn Video Submission</h2>
+        </div>
+        <form onsubmit="submitWatchCampaign(event)" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Video / Trailer Title *</label>
+            <input type="text" id="wTitle" required placeholder="e.g. Official Teaser — Watch &amp; Give Review" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Video / Trailer URL *</label>
+            <input type="url" id="wUrl" required placeholder="https://youtube.com/watch?v=..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Payout per View (₹) *</label>
+              <input type="number" id="wPayout" required min="1" placeholder="25" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Min Watch Time</label>
+              <input type="text" id="wDuration" placeholder="e.g. 90 seconds" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Target District / Audience</label>
+            <input type="text" id="wDistrict" placeholder="All India / Karnataka" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Description &amp; Review Question *</label>
+            <textarea id="wDesc" rows="3" required placeholder="What should members watch &amp; write?" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs">Submit Video for Admin Approval</button>
+        </form>
+      </section>
+
+      <!-- TAB 3: HIRE MEMBERS -->
+      <section id="htab-hire" class="hire-tab hidden space-y-3 animate-fade-in">
+        <div class="bg-gradient-to-br from-indigo-700 to-slate-900 text-white rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-200">Verified Member Hiring</p>
+          <h2 class="text-base font-bold mt-0.5">Standard B2B Hiring Request</h2>
+        </div>
+        <form onsubmit="submitHireRequest(event)" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Category *</label>
+              <select id="hCategory" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Transport &amp; Logistics</option>
+                <option>IT Call Center</option>
+                <option>Field Technician</option>
+                <option>Gulf Visa Desk</option>
+                <option>Manpower Hub</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Work Type *</label>
+              <select id="hType" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Full Time</option>
+                <option>Part Time</option>
+                <option>Full Time / Part Time</option>
+                <option>Contract / Daily Wage</option>
+                <option>Remote / Work From Home</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Role / Headline *</label>
+            <input type="text" id="hTitle" required placeholder="e.g. 2W Parcel Riders / AC Technicians" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Headcount</label>
+              <input type="number" id="hCount" min="1" placeholder="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">Salary / Payout *</label>
+              <input type="text" id="hPayout" required placeholder="₹18,000/mo" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-1">District *</label>
+              <input type="text" id="hDistrict" required placeholder="Davangere" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Required Assets / Skills &amp; Job Description *</label>
+            <textarea id="hDesc" rows="3" required placeholder="Required vehicle, languages, experience, shifts..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs">Submit Hiring Request to Admin</button>
+        </form>
+      </section>
+
+      <!-- TAB 4: MY SUBMISSIONS -->
+      <section id="htab-status" class="hire-tab hidden space-y-3 animate-fade-in">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Submission &amp; Approval Status</h2>
+          <button onclick="renderSubmissions()" class="text-[10px] font-bold text-indigo-600">Refresh</button>
+        </div>
+        <div id="submissionsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 5: PARTNER <-> ADMIN INBOX -->
+      <section id="htab-inbox" class="hire-tab hidden space-y-3 animate-fade-in">
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Partner ↔ Admin Inbox</h2>
+            <p id="inboxThreadLabel" class="text-[11px] font-mono text-indigo-300 mt-0.5"></p>
+          </div>
+          <button onclick="renderPartnerInbox()" class="bg-white/15 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Refresh</button>
+        </div>
+        <div id="partnerInboxList" class="space-y-2"></div>
+        <form onsubmit="sendPartnerMsg(event)" class="flex gap-2">
+          <input type="text" id="partnerMsgInput" required placeholder="Write reply to OMF Admin..." class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+          <button type="submit" class="bg-indigo-600 text-white font-bold px-4 py-2 rounded-xl text-xs">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none z-50">Submitted!</div>
+
+  <script>
+    const CFG = window.OMF_CONFIG || {
+      keys: {
+        hireRequests: "omf_hire_requests",
+        partnerInboxes: "omf_partner_inboxes"
+      }
+    };
+    const DB = window.OMF_DB || {
+      get: (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } },
+      set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+    };
+
+    function getPartnerKey() {
+      return (CFG.keys && CFG.keys.partnerInboxes) || "omf_partner_inboxes";
+    }
+
+    function normalizeEmail(email) {
+      return (email || "").trim().toLowerCase();
+    }
+
+    let partner = null;
+    try {
+      partner = JSON.parse(localStorage.getItem("omf_partner_session")) || null;
+    } catch {
+      partner = null;
+    }
+
+    let cloudSyncStarted = false;
+    function startHireCloudSync() {
+      if (!partner || cloudSyncStarted) return;
+      cloudSyncStarted = true;
+      try {
+        if (typeof DB.pull === "function") {
+          Promise.all([
+            DB.pull(CFG.keys.hireRequests, []),
+            DB.pull(getPartnerKey(), {})
+          ]).then(() => {
+            renderSubmissions();
+            renderPartnerInbox();
+          }).catch((err) => console.warn("Hire pull failed:", err));
+        }
+        if (typeof DB.watch === "function") {
+          DB.watch(CFG.keys.hireRequests, () => {
+            if (partner) renderSubmissions();
+          });
+          DB.watch(getPartnerKey(), () => {
+            if (partner) renderPartnerInbox();
+          });
+        }
+      } catch (err) {
+        console.warn("Hire cloud sync error:", err);
+      }
+    }
+
+    if (partner) {
+      showApp();
+    }
+    lucide.createIcons();
+
+    function handlePartnerLogin(e) {
+      e.preventDefault();
+      partner = {
+        company: loginCompany.value.trim(),
+        email: normalizeEmail(loginEmail.value)
+      };
+      try {
+        localStorage.setItem("omf_partner_session", JSON.stringify(partner));
+      } catch (err) {
+        console.warn("Session save failed:", err);
+      }
+      showApp();
+    }
+
+    function showApp() {
+      hireLoginScreen.classList.add("hidden");
+      hireApp.classList.remove("hidden");
+      headerCompany.innerText = partner.company;
+      headerEmail.innerText = normalizeEmail(partner.email);
+      inboxThreadLabel.innerText = "Thread: " + normalizeEmail(partner.email);
+      renderSubmissions();
+      renderPartnerInbox();
+      startHireCloudSync();
+      lucide.createIcons();
+    }
+
+    function logoutPartner() {
+      localStorage.removeItem("omf_partner_session");
+      partner = null;
+      cloudSyncStarted = false;
+      hireApp.classList.add("hidden");
+      hireLoginScreen.classList.remove("hidden");
+    }
+
+    function switchHireTab(name) {
+      document.querySelectorAll(".hire-tab").forEach(el => el.classList.add("hidden"));
+      document.getElementById("htab-" + name).classList.remove("hidden");
+      document.querySelectorAll(".htab-btn").forEach(b => {
+        if (b.dataset.htab === name) {
+          b.classList.add("bg-indigo-600", "text-white");
+          b.classList.remove("bg-slate-100", "text-slate-700");
+        } else {
+          b.classList.remove("bg-indigo-600", "text-white");
+          b.classList.add("bg-slate-100", "text-slate-700");
+        }
+      });
+      if (name === "status") renderSubmissions();
+      if (name === "inbox") renderPartnerInbox();
+    }
+
+    function pushRequest(payload) {
+      const list = DB.get(CFG.keys.hireRequests, []);
+      list.unshift({
+        id: "HR-" + Math.floor(1000 + Math.random() * 9000),
+        company: partner.company,
+        email: normalizeEmail(partner.email),
+        status: "PENDING",
+        createdAt: new Date().toISOString().slice(0, 10),
+        ...payload
+      });
+      DB.set(CFG.keys.hireRequests, list);
+      renderSubmissions();
+      showToast("Submitted to Admin Desk!");
+    }
+
+    function submitShareCampaign(e) {
+      e.preventDefault();
+      pushRequest({
+        category: "Share & Earn", type: "Link Share Campaign",
+        title: sTitle.value.trim(), mediaUrl: sUrl.value.trim(),
+        payout: `₹${sPerShare.value}/share • ₹${sPerClick.value}/click`,
+        district: sBudget.value ? `Budget ₹${sBudget.value}` : "All India",
+        description: sDesc.value.trim()
+      });
+      e.target.reset();
+    }
+
+    function submitWatchCampaign(e) {
+      e.preventDefault();
+      pushRequest({
+        category: "Watch & Earn", type: "Video Review Campaign",
+        title: wTitle.value.trim(), mediaUrl: wUrl.value.trim(),
+        payout: `₹${wPayout.value} / View`,
+        district: wDistrict.value.trim() || "All India",
+        description: `${wDesc.value.trim()} (Min watch: ${wDuration.value.trim() || 'Full'})`
+      });
+      e.target.reset();
+    }
+
+    function submitHireRequest(e) {
+      e.preventDefault();
+      pushRequest({
+        category: hCategory.value, type: hType.value,
+        title: hTitle.value.trim() + (hCount.value ? ` (${hCount.value} openings)` : ""),
+        mediaUrl: "", payout: hPayout.value.trim(), district: hDistrict.value.trim(),
+        description: hDesc.value.trim()
+      });
+      e.target.reset();
+    }
+
+    function renderSubmissions() {
+      const all = DB.get(CFG.keys.hireRequests, []);
+      const email = partner ? normalizeEmail(partner.email) : "";
+      const mine = partner
+        ? all.filter(r => normalizeEmail(r.email) === email || r.company === partner.company)
+        : all;
+      subCount.innerText = mine.length;
+      submissionsList.innerHTML = mine.length ? mine.map(r => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${r.category}</span>
+              <h3 class="text-sm font-bold text-slate-900 mt-1">${r.title}</h3>
+              <p class="text-[11px] text-slate-500">${r.payout} • ${r.district} • ${r.createdAt}</p>
+            </div>
+            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${r.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : r.status === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${r.status}</span>
+          </div>
+          <p class="text-xs text-slate-600">${r.description}</p>
+        </div>
+      `).join("") : `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">No submissions yet.</div>`;
+    }
+
+    function renderPartnerInbox() {
+      if (!partner) return;
+      const email = normalizeEmail(partner.email);
+      const all = DB.get(getPartnerKey(), {});
+      const msgs = all[email] || [];
+      inboxCountBadge.innerText = msgs.length;
+      partnerInboxList.innerHTML = msgs.length ? msgs.map(m => `
+        <div class="rounded-xl p-3 text-xs border ${m.from === 'Admin' ? 'bg-slate-50 border-slate-200' : 'bg-indigo-50 border-indigo-200 ml-6'}">
+          <div class="flex items-center justify-between text-[9px] font-bold uppercase text-slate-500">
+            <span>${m.from}</span>
+            <span>${m.time || ""}</span>
+          </div>
+          <p class="text-slate-800 mt-0.5">${m.text}</p>
+        </div>
+      `).join("") : `<div class="text-xs text-slate-500 text-center py-4 bg-white rounded-2xl border border-dashed border-slate-300">No messages from Admin for <strong>${email}</strong> yet.</div>`;
+    }
+
+    function sendPartnerMsg(e) {
+      e.preventDefault();
+      const txt = partnerMsgInput.value.trim();
+      if (!txt || !partner) return;
+      const email = normalizeEmail(partner.email);
+      const all = DB.get(getPartnerKey(), {});
+      if (!all[email]) all[email] = [];
+      all[email].push({ from: partner.company, text: txt, time: new Date().toLocaleTimeString() });
+      DB.set(getPartnerKey(), all);
+      partnerMsgInput.value = "";
+      renderPartnerInbox();
+      showToast("Reply sent to Admin");
+    }
+
+    window.addEventListener("storage", () => {
+      if (partner) {
+        renderSubmissions();
+        renderPartnerInbox();
+      }
+    });
+
+    let tTimer;
+    function showToast(msg) {
+      toast.innerText = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      clearTimeout(tTimer);
+      tTimer = setTimeout(() => { toast.classList.remove("opacity-100"); toast.classList.add("opacity-0"); }, 2000);
+    }
+  </script>
+</body>
+</html>

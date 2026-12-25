@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Project OMF Dashboard | OneMillionFamily</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      overflow-x: hidden;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    *, *::before, *::after { box-sizing: inherit; }
+    .aspect-16-9 { aspect-ratio: 16 / 9; }
+    .transition-all-200 { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+    #sidePanel { transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    #toast { transition: opacity 0.2s ease; }
+    /* Hide scrollbar for compact horizontal asset tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            teal: { 50:'#F0FDFA',100:'#CCFBF1',200:'#99F6E4',500:'#14B8A6',600:'#0D9488',700:'#0F766E',800:'#115E59',900:'#134E4A' },
+            slate: { 50:'#F8FAFC',100:'#F1F5F9',200:'#E2E8F0',300:'#CBD5E1',600:'#475569',700:'#334155',800:'#1E293B',900:'#0F172A' },
+            gold: { 50:'#FEFCE8',100:'#FEF9C3',500:'#EAB308',600:'#CA8A04',700:'#A16207' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 flex justify-center min-h-screen">
+
+  <div class="w-full max-w-[430px] min-h-screen bg-white shadow-xl flex flex-col relative border-x border-slate-200 overflow-hidden">
+
+    <!-- 1. Top Header Bar -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2">
+      <button onclick="openSidePanel()" aria-label="Open Menu" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 flex-shrink-0">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+
+      <button onclick="navigateTo('dashboard')" class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+          <span class="text-white font-extrabold text-xs">OMF</span>
+        </div>
+        <div class="text-left min-w-0">
+          <h1 class="text-sm font-bold text-slate-900 leading-tight truncate">Project OMF</h1>
+          <p class="text-[9px] text-slate-400 font-medium leading-none truncate">OneMillionFamily</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1 flex-shrink-0 relative">
+        <button onclick="openIDCardModal()" class="flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200">
+          <i data-lucide="contact-2" class="w-3.5 h-3.5 text-teal-600"></i>
+          <span>ID</span>
+        </button>
+        <button onclick="toggleDotMenu(event)" aria-label="More Options" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+
+        <!-- 3-Dot Menu -->
+        <div id="dotMenu" class="hidden absolute right-0 top-10 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 animate-fade-in">
+          <div class="px-3 py-1.5 border-b border-slate-100">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account & Legal</p>
+          </div>
+          <button onclick="openPolicyModal('about')" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="info" class="w-3.5 h-3.5 text-teal-600"></i> About OMF</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <button onclick="openPolicyModal('guidelines')" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="book-open" class="w-3.5 h-3.5 text-teal-600"></i> Guidelines</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <button onclick="openPolicyModal('privacy')" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-teal-600"></i> Privacy Policy</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <button onclick="openPolicyModal('terms')" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="file-text" class="w-3.5 h-3.5 text-teal-600"></i> Terms & Conditions</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <button onclick="openPolicyModal('contact')" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-teal-600"></i> Contact Us</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <div class="my-1 border-t border-slate-100"></div>
+          <button onclick="openPolicyModal('logout')" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-slate-500"></i> Logout
+          </button>
+          <button onclick="openPolicyModal('delete')" class="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-600"></i> Delete Account
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Left Side Panel Backdrop -->
+    <div id="sidePanelBackdrop" onclick="closeSidePanel()" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50"></div>
+
+    <!-- Left Side Navigation Drawer -->
+    <aside id="sidePanel" class="fixed top-0 left-0 h-full w-[286px] max-w-[85vw] bg-white z-50 shadow-2xl transform -translate-x-full flex flex-col">
+      <div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-white font-extrabold text-xs">OMF</div>
+          <div>
+            <p class="text-sm font-bold text-slate-900 leading-tight">Project OMF</p>
+            <p id="drawerUserId" class="text-[10px] font-mono text-teal-700 font-semibold">omf@2026-8492</p>
+          </div>
+        </div>
+        <button onclick="closeSidePanel()" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto">
+        <!-- Return to Dashboard Option (Always accessible in Menu Tab) -->
+        <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200">
+          <i data-lucide="home" class="w-4 h-4 text-teal-600"></i> Dashboard Feed
+        </button>
+
+        <!-- Inbox -->
+        <button onclick="navigateTo('inbox')" data-nav="inbox" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-xs font-bold text-slate-800 bg-slate-50 hover:bg-teal-50 border border-slate-200">
+          <span class="flex items-center gap-2.5"><i data-lucide="inbox" class="w-4 h-4 text-teal-600"></i> Inbox (Admin Chat)</span>
+          <span id="inboxBadge" class="bg-teal-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">2</span>
+        </button>
+
+        <!-- Starting: 2 Earn Cards -->
+        <div class="pt-2 pb-1 px-2">
+          <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Earn</p>
+        </div>
+        <button onclick="navigateTo('watch')" data-nav="watch" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="play-circle" class="w-4 h-4 text-gold-600"></i> Watch & Earn
+        </button>
+        <button onclick="navigateTo('share')" data-nav="share" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="share-2" class="w-4 h-4 text-emerald-600"></i> Share & Earn
+        </button>
+
+        <!-- 5 Opportunity Cards -->
+        <div class="pt-2 pb-1 px-2">
+          <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Opportunities</p>
+        </div>
+        <button onclick="navigateTo('transport')" data-nav="transport" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="truck" class="w-4 h-4 text-teal-600"></i> 1. Transport & Logistics
+        </button>
+        <button onclick="navigateTo('callcenter')" data-nav="callcenter" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="headset" class="w-4 h-4 text-indigo-600"></i> 2. IT Call Center
+        </button>
+        <button onclick="navigateTo('technician')" data-nav="technician" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="wrench" class="w-4 h-4 text-amber-600"></i> 3. Field Technician
+        </button>
+        <button onclick="navigateTo('gulfvisa')" data-nav="gulfvisa" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="plane" class="w-4 h-4 text-sky-600"></i> 4. Gulf Visa Desk
+        </button>
+        <button onclick="navigateTo('manpower')" data-nav="manpower" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-transparent">
+          <i data-lucide="users" class="w-4 h-4 text-purple-600"></i> 5. Manpower Hub
+        </button>
+      </nav>
+
+      <!-- Bottom Standard Active Wallet Card -->
+      <div class="p-3 border-t border-slate-200 bg-slate-900 text-white space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-teal-400 flex items-center gap-1">
+            <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Active Wallet
+          </span>
+          <span id="bankStatusBadge" class="text-[9px] bg-white/10 text-teal-200 px-1.5 py-0.5 rounded">Bank Not Linked</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <p id="walletBalanceText" class="text-lg font-extrabold text-white">₹1,250.00</p>
+          <p class="text-[9px] text-white/60">Pending: ₹300</p>
+        </div>
+        <button onclick="closeSidePanel(); navigateTo('wallet');" class="w-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold py-1.5 rounded-lg text-[11px]">
+          Withdraw & Bank Link
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Views -->
+    <main class="flex-1 p-3 space-y-4">
+
+      <!-- DASHBOARD FEED -->
+      <div id="view-dashboard" class="page-view space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between px-0.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Live OMF Offers</h2>
+            <p class="text-[10px] text-slate-500">Don't search for jobs — jobs search you.</p>
+          </div>
+          <span class="text-[10px] text-teal-700 font-bold bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">4 Live</span>
+        </div>
+        <div id="dashboardFeed" class="space-y-4"></div>
+      </div>
+
+      <!-- INBOX (Admin <-> Member Chat & Questions) -->
+      <div id="view-inbox" class="page-view hidden space-y-3 animate-fade-in">
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">OMF Inbox</h2>
+            <p class="text-[10px] text-slate-300 mt-0.5">Messages & verification questions from Admin</p>
+          </div>
+          <button onclick="navigateTo('dashboard')" class="bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 flex-shrink-0">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Dashboard
+          </button>
+        </div>
+        <div id="inboxMessages" class="space-y-2.5"></div>
+        <form onsubmit="sendInboxReply(event)" class="flex gap-2 pt-1">
+          <input type="text" id="inboxInput" required placeholder="Reply to Admin..." class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <button type="submit" class="bg-teal-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Send</button>
+        </form>
+      </div>
+
+      <!-- ACTIVE WALLET PAGE -->
+      <div id="view-wallet" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="bg-gradient-to-br from-slate-900 to-teal-900 text-white rounded-2xl p-4 shadow-md space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[10px] uppercase tracking-wider text-teal-300 font-bold">Active Wallet Balance</p>
+            <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[10px] font-bold px-2 py-1 rounded-lg">← Dashboard</button>
+          </div>
+          <p id="walletPageBalance" class="text-2xl font-extrabold">₹1,250.00</p>
+          <p class="text-[10px] text-white/70">Single active wallet with pending verification & referral ledger.</p>
+        </div>
+
+        <form onsubmit="saveBankAccount(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-900">One-Time Bank Account Link</h3>
+          <input type="text" id="bHolder" required placeholder="Account Holder Name" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <input type="text" id="bAccount" required placeholder="Bank Account Number" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <input type="text" id="bIfsc" required placeholder="IFSC / Bank Code" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs uppercase">
+          <button type="submit" class="w-full bg-slate-900 text-white font-bold py-2 rounded-xl text-xs">Save / Update Bank Link</button>
+        </form>
+
+        <form onsubmit="requestWithdraw(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-900">Withdraw to Linked Bank</h3>
+          <input type="number" id="wAmount" min="100" required placeholder="Amount (min ₹100)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs">Transfer to Bank</button>
+        </form>
+      </div>
+
+      <!-- 1. TRANSPORT & LOGISTICS (Compact Single-Row Horizontal Selector + Standard Multi-Asset Form) -->
+      <div id="view-transport" class="page-view hidden space-y-3 animate-fade-in">
+        <div class="bg-gradient-to-br from-teal-700 to-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[9px] font-bold uppercase tracking-wider text-teal-300">Don't search for jobs — jobs search you.</p>
+            <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[9px] font-bold px-2 py-0.5 rounded">← Home</button>
+          </div>
+          <h2 class="text-base font-bold">Transport & Logistics</h2>
+          <div class="bg-amber-400/15 border border-amber-300/40 rounded-lg p-2 text-[10px] text-amber-100">
+            <strong>Guideline:</strong> No fake data or fake details. Tap an asset below to add or edit its details (multiple allowed).
+          </div>
+        </div>
+
+        <!-- Single Horizontal Row Selector (No vertical stacking!) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-0.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Select Asset / Space (Swipe →)</p>
+            <span id="savedAssetCount" class="text-[9px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded-full">0 Added</span>
+          </div>
+          <div id="assetRowTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Active Standard Asset Form (Directly visible below the single row!) -->
+        <form id="assetEditorForm" onsubmit="saveAssetForm(event)" class="bg-white border-2 border-teal-600 rounded-2xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+              <h3 id="assetFormTitle" class="text-xs font-bold text-teal-800">2-Wheeler — Registration Form</h3>
+              <p class="text-[10px] text-slate-400">Standard B2B verification details</p>
+            </div>
+            <span id="assetStatusBadge" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Saved</span>
+          </div>
+
+          <label class="flex items-center gap-2 bg-amber-50 p-2 rounded-lg border border-amber-200 text-[10px] text-amber-900">
+            <input type="checkbox" id="aAgree" required class="accent-teal-600 flex-shrink-0">
+            <span>I agree to OMF rules & confirm all details and documents are genuine.</span>
+          </label>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Ownership Type</label>
+              <select id="aOwnerType" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Self-Owned">Self-Owned</option>
+                <option value="Family / Relative">Family / Relative</option>
+                <option value="Leased / Rented">Leased / Rented</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Availability</label>
+              <select id="aAvail" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Full Time">Full Time</option>
+                <option value="Part Time">Part Time</option>
+                <option value="On-Call / Surge">On-Call / Surge</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">RC / Reg. Number *</label>
+              <input type="text" id="aRC" required placeholder="KA-17-AB-1234" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs uppercase">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Driving License No.</label>
+              <input type="text" id="aLicense" placeholder="KA17 202100..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs uppercase">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Model / Size / Capacity *</label>
+              <input type="text" id="aModel" required placeholder="Activa 6G / 1000 sq.ft" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Year / Condition</label>
+              <input type="text" id="aYear" placeholder="2023 / Good" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Insurance Status</label>
+              <select id="aInsurance" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Active / Valid">Active / Valid</option>
+                <option value="Expired / Renewing">Expired / Renewing</option>
+                <option value="N/A (Space)">N/A (Space)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Operating District *</label>
+              <input type="text" id="aDistrict" required placeholder="Davangere, KA" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Experience & Skills *</label>
+            <textarea id="aExp" rows="2" required placeholder="e.g. 3 yrs parcel delivery, highway driving, warehouse loading..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Upload Vehicle / Property Photo</label>
+            <input type="file" id="aPhoto" accept="image/*" onchange="handleAssetPhoto(event)" class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-teal-50 file:text-teal-700 file:font-semibold">
+            <img id="aPhotoPreview" class="hidden mt-2 w-full h-32 object-cover rounded-xl border border-slate-200">
+          </div>
+
+          <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm">Save / Update Asset Details</button>
+        </form>
+      </div>
+
+      <!-- 2. IT CALL CENTER (Standard Full Application Form) -->
+      <div id="view-callcenter" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="bg-gradient-to-br from-indigo-700 to-slate-900 text-white rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[9px] font-bold uppercase tracking-wider text-indigo-200">Don't search for jobs — jobs search you.</p>
+            <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[9px] font-bold px-2 py-0.5 rounded">← Home</button>
+          </div>
+          <h2 class="text-base font-bold">IT Call Center Application</h2>
+          <div class="bg-amber-400/15 border border-amber-300/40 rounded-lg p-2 text-[10px] text-amber-100">
+            <strong>Guideline:</strong> No fake data or fake details before filling the application.
+          </div>
+        </div>
+
+        <blockquote class="bg-slate-50 border-l-4 border-indigo-500 rounded-r-xl p-3 text-xs text-slate-700 italic">
+          "Hello, thank you for calling OMF Member Assistance. This is <span id="scriptName" class="font-bold text-indigo-700 not-italic">Mohamed Azghar</span> speaking. How may I help you today?"
+        </blockquote>
+
+        <div id="callSavedBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800 font-semibold"></div>
+
+        <form onsubmit="saveCallCenterForm(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Highest Education *</label>
+              <select id="cEducation" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="10th / SSLC">10th / SSLC</option>
+                <option value="12th / PUC">12th / PUC</option>
+                <option value="Diploma / ITI">Diploma / ITI</option>
+                <option value="Graduate (Any Degree)">Graduate (Any Degree)</option>
+                <option value="Post Graduate">Post Graduate</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Preferred Role / Field *</label>
+              <select id="cRole" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Inbound Customer Support">Inbound Support</option>
+                <option value="Outbound Sales / Telesales">Outbound / Sales</option>
+                <option value="Technical / IT Helpdesk">IT Helpdesk</option>
+                <option value="Chat & Email Support">Chat / Email Support</option>
+                <option value="Bilingual / Regional Voice">Regional Voice</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Preferred Shift</label>
+              <select id="cShift" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Day Shift">Day Shift</option>
+                <option value="Evening Shift">Evening Shift</option>
+                <option value="Night / International">Night / International</option>
+                <option value="Flexible / Part-Time">Flexible / Part-Time</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Typing Speed (WPM)</label>
+              <input type="text" id="cTyping" placeholder="e.g. 30 WPM" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Languages Known (Speak / Read) *</label>
+            <input type="text" id="cLanguages" required placeholder="e.g. English, Hindi, Kannada, Urdu" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Work Setup Available</label>
+              <select id="cSetup" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Laptop/PC + Broadband + Headset">Laptop/PC + WiFi</option>
+                <option value="Smartphone + 4G/5G">Smartphone + 4G/5G</option>
+                <option value="Quiet Home Office Room">Home Office Room</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Total Experience</label>
+              <select id="cExpYears" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="Fresher (0 yrs)">Fresher (0 yrs)</option>
+                <option value="6–12 Months">6–12 Months</option>
+                <option value="1–2 Years">1–2 Years</option>
+                <option value="3+ Years">3+ Years</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Experience, Software & Communication Skills *</label>
+            <textarea id="cExperience" rows="3" required placeholder="Mention past call center work, CRM tools, Excel/MS Office, or customer handling skills..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-indigo-200 bg-indigo-50/40 rounded-xl p-3 cursor-pointer">
+            <i data-lucide="mic" class="w-4 h-4 text-indigo-600 mb-1"></i>
+            <span id="voiceFileName" class="text-[11px] font-semibold text-indigo-800">Upload Voice Sample (MP3 / M4A / WAV)</span>
+            <input type="file" accept="audio/*" onchange="handleVoiceFile(event)" class="hidden">
+          </label>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs">Save / Update IT Call Center Application</button>
+        </form>
+      </div>
+
+      <!-- 3. FIELD TECHNICIAN (Standard CV / Resume Application) -->
+      <div id="view-technician" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="bg-gradient-to-br from-amber-700 to-slate-900 text-white rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[9px] font-bold uppercase tracking-wider text-amber-200">Don't search for jobs — jobs search you.</p>
+            <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[9px] font-bold px-2 py-0.5 rounded">← Home</button>
+          </div>
+          <h2 class="text-base font-bold">Field Technician (CV Profile)</h2>
+          <div class="bg-amber-400/15 border border-amber-300/40 rounded-lg p-2 text-[10px] text-amber-100">
+            <strong>Guideline:</strong> No fake data or fake details before filling the application.
+          </div>
+        </div>
+        <div id="techSavedBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800 font-semibold"></div>
+        <form onsubmit="saveTechForm(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Primary Trade *</label>
+              <select id="techCategory" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Electrical & Wiring</option>
+                <option>AC & Refrigeration</option>
+                <option>Plumbing & Sanitary</option>
+                <option>CCTV & Networking</option>
+                <option>Appliance Repair</option>
+                <option>Solar / Inverter Install</option>
+                <option>Fiber / Telecom Tech</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Qualification</label>
+              <select id="techQual" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>ITI / Trade Cert.</option>
+                <option>Diploma Engineering</option>
+                <option>10th / 12th + Skill</option>
+                <option>Graduate / B.Tech</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Total Experience *</label>
+              <input type="text" id="techExpYears" required placeholder="e.g. 5 Years" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Own Toolkit & Bike?</label>
+              <select id="techTools" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Toolkit + Own Bike</option>
+                <option>Toolkit Only</option>
+                <option>Own Bike Only</option>
+                <option>Company Provided</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Service District / Radius *</label>
+            <input type="text" id="techArea" required placeholder="e.g. Davangere (30 km radius)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">CV / Resume Summary *</label>
+            <textarea id="techResume" rows="4" required placeholder="Past companies, projects completed, certifications, expected daily/monthly rate..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs">Save / Update Technician CV</button>
+        </form>
+      </div>
+
+      <!-- 4. GULF VISA DESK (Standard Full Application) -->
+      <div id="view-gulfvisa" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="bg-gradient-to-br from-sky-700 to-slate-900 text-white rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[9px] font-bold uppercase tracking-wider text-sky-200">Don't search for jobs — jobs search you.</p>
+            <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[9px] font-bold px-2 py-0.5 rounded">← Home</button>
+          </div>
+          <h2 class="text-base font-bold">Gulf Visa Desk Application</h2>
+          <div class="bg-amber-400/15 border border-amber-300/40 rounded-lg p-2 text-[10px] text-amber-100">
+            <strong>Guideline:</strong> No fake data or fake details before filling the application.
+          </div>
+        </div>
+        <div id="gulfSavedBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800 font-semibold"></div>
+        <form onsubmit="saveGulfForm(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Passport Status *</label>
+              <select id="gulfPassport" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Valid Passport (ECNR)</option>
+                <option>Valid Passport (ECR)</option>
+                <option>Applied / Processing</option>
+                <option>No Passport Yet</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Target Country *</label>
+              <select id="gulfCountry" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Saudi Arabia (KSA)</option>
+                <option>United Arab Emirates (UAE)</option>
+                <option>Qatar</option>
+                <option>Oman</option>
+                <option>Kuwait / Bahrain</option>
+                <option>Any Gulf Country</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Job Trade / Role *</label>
+              <input type="text" id="gulfTrade" required placeholder="e.g. Heavy Driver, Electrician" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Gulf Experience?</label>
+              <select id="gulfExp" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>GCC Return (Experienced)</option>
+                <option>India Experience Only</option>
+                <option>Fresher</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Education & Languages</label>
+            <input type="text" id="gulfEdu" placeholder="e.g. 12th Pass • English, Hindi, Basic Arabic" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">License / Trade Notes</label>
+            <textarea id="gulfNotes" rows="2" placeholder="GCC license details, previous Gulf company, expected salary..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-xs">Save / Update Gulf Profile</button>
+        </form>
+      </div>
+
+      <!-- 5. MANPOWER HUB (Standard Full Application) -->
+      <div id="view-manpower" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="bg-gradient-to-br from-purple-700 to-slate-900 text-white rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[9px] font-bold uppercase tracking-wider text-purple-200">Don't search for jobs — jobs search you.</p>
+            <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[9px] font-bold px-2 py-0.5 rounded">← Home</button>
+          </div>
+          <h2 class="text-base font-bold">Manpower Hub Application</h2>
+          <div class="bg-amber-400/15 border border-amber-300/40 rounded-lg p-2 text-[10px] text-amber-100">
+            <strong>Guideline:</strong> No fake data or fake details before filling the application.
+          </div>
+        </div>
+        <div id="manSavedBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800 font-semibold"></div>
+        <form onsubmit="saveManpowerForm(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Workforce Category *</label>
+              <select id="manCategory" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Warehouse & Packing</option>
+                <option>Loading / Unloading Helper</option>
+                <option>Site Supervisor</option>
+                <option>Security Guard</option>
+                <option>Housekeeping / Pantry</option>
+                <option>Factory / Assembly Line</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Shift Preference</label>
+              <select id="manShift" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Day Shift</option>
+                <option>Night Shift</option>
+                <option>Rotational Shift</option>
+                <option>Daily Wage / Contract</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Preferred District *</label>
+              <input type="text" id="manDistrict" required placeholder="e.g. Davangere, KA" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Joining Availability</label>
+              <select id="manJoin" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option>Immediate</option>
+                <option>Within 7 Days</option>
+                <option>Within 15 Days</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Experience & Team Size (if Contractor)</label>
+            <textarea id="manExp" rows="3" required placeholder="Individual or group/contractor? List past work experience and expected salary..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 rounded-xl text-xs">Save / Update Manpower Profile</button>
+        </form>
+      </div>
+
+      <!-- WATCH & EARN -->
+      <div id="view-watch" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Watch & Earn (B2B Offers)</h2>
+          <button onclick="navigateTo('dashboard')" class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-lg">← Dashboard</button>
+        </div>
+        <div id="watchEarnFeed" class="space-y-4"></div>
+      </div>
+
+      <!-- SHARE & EARN -->
+      <div id="view-share" class="page-view hidden space-y-3.5 animate-fade-in">
+        <div class="bg-gradient-to-br from-emerald-700 to-teal-900 text-white rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Share & Earn Smart Cards</h2>
+            <p class="text-xs text-emerald-100 mt-0.5">Per-share & per-click company offers</p>
+          </div>
+          <button onclick="navigateTo('dashboard')" class="bg-white/15 text-white text-[10px] font-bold px-2 py-1 rounded-lg flex-shrink-0">← Home</button>
+        </div>
+        <div id="shareCardsList" class="space-y-3"></div>
+      </div>
+
+    </main>
+
+    <footer class="bg-slate-50 border-t border-slate-200 p-3 text-center text-[10px] text-slate-500">
+      <p>© 2026 Project OMF • OneMillionFamily Initiative</p>
+    </footer>
+  </div>
+
+  <!-- ==================== DIGITAL ID CARD MODAL ==================== -->
+  <div id="idCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-[390px] max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <h3 class="text-sm font-bold text-slate-900">OMF Digital ID Card</h3>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleEditProfileMode()" id="editProfileToggleBtn" class="text-[11px] font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">Edit Profile</button>
+          <button onclick="closeIDCardModal()" class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+
+      <div id="idCardDisplay" class="p-4 space-y-3">
+        <div class="bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white rounded-2xl p-4 shadow-lg border border-teal-500/30 space-y-3">
+          <div class="flex justify-between items-start border-b border-white/10 pb-2.5">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg bg-teal-500 flex items-center justify-center font-bold text-xs">OMF</div>
+              <div>
+                <p class="text-[10px] font-bold tracking-widest text-teal-400 uppercase leading-none">Project OMF</p>
+                <p class="text-[9px] text-white/60 mt-0.5">Verified Member ID</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[9px] font-bold border border-teal-400/40 uppercase">Checked</span>
+          </div>
+
+          <div class="flex gap-3 items-start">
+            <div class="w-20 h-20 rounded-xl border-2 border-teal-400/60 overflow-hidden bg-slate-800 flex-shrink-0">
+              <img id="idPhoto" src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80" alt="Profile" class="w-full h-full object-cover">
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <p class="text-[8px] text-teal-300 font-semibold uppercase">OMF Standard ID</p>
+              <p id="idUsername" class="text-xs font-mono font-bold text-white bg-white/10 px-2 py-0.5 rounded truncate">omf@2026-8492</p>
+              <h4 id="idFullName" class="text-sm font-bold text-white truncate">Mohamed Azghar</h4>
+              <p id="idDob" class="text-[11px] text-teal-100">15/06/1992</p>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-white/10 space-y-1 text-[11px]">
+            <p id="idPhone" class="truncate">📞 +91 98765 43210</p>
+            <p id="idEmail" class="truncate">✉️ member.omf@gmail.com</p>
+            <p id="idAddress" class="truncate">📍 Nallur, Davangere, Karnataka, India</p>
+          </div>
+
+          <div class="pt-2.5 border-t border-white/10 flex items-center justify-between">
+            <span class="text-[9px] text-white/50 uppercase font-semibold">Social</span>
+            <div class="flex items-center gap-2">
+              <a id="socialYT" href="#" target="_blank" aria-label="YouTube" class="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+              </a>
+              <a id="socialIG" href="#" target="_blank" aria-label="Instagram" class="w-7 h-7 rounded-full bg-pink-600 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.4 5.6 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.6 18.4 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+              </a>
+              <a id="socialFB" href="#" target="_blank" aria-label="Facebook" class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+              </a>
+              <a id="socialTW" href="#" target="_blank" aria-label="Twitter / X" class="w-7 h-7 rounded-full bg-sky-500 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="copyOmfId()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs border border-slate-200">Copy ID</button>
+          <button onclick="shareOmfIdCard()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs">Share ID Card</button>
+        </div>
+      </div>
+
+      <!-- Profile Edit Form -->
+      <form id="profileEditForm" onsubmit="saveProfile(event)" class="hidden p-4 space-y-2.5">
+        <input type="text" id="pName" required placeholder="Full Name" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="pDob" required placeholder="DOB (DD/MM/YYYY)" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+          <input type="tel" id="pPhone" required placeholder="Phone Number" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+        </div>
+        <input type="email" id="pEmail" required placeholder="Gmail ID" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+        <input type="text" id="pAddress" required placeholder="Nallur, Davangere, Karnataka, India" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+        <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="w-full text-[11px]">
+
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <p class="text-[11px] font-bold text-slate-800">Add your social media account</p>
+          <div>
+            <label class="block text-[10px] text-slate-500">YouTube</label>
+            <input type="url" id="pYT" placeholder="Paste your channel URL here" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-500">Instagram</label>
+            <input type="url" id="pIG" placeholder="Paste your Instagram profile URL here" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-500">Facebook</label>
+            <input type="url" id="pFB" placeholder="Paste your Facebook URL here" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-500">Twitter / X</label>
+            <input type="url" id="pTW" placeholder="Paste your X / Twitter URL here" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-xl text-xs">Save Profile & Update ID Card</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Smart Popup Modal -->
+  <div id="policyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-[380px] bg-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 id="policyTitle" class="text-sm font-bold text-slate-900">Privacy Policy</h3>
+        <button onclick="closePolicyModal()" class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="policyBody" class="p-4 text-xs text-slate-600 leading-relaxed max-h-[60vh] overflow-y-auto space-y-2"></div>
+      <div id="policyActions" class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none z-[60]">Copied!</div>
+
+  <script>
+    const defaultProfile = {
+      omfId: "omf@2026-8492",
+      fullName: "Mohamed Azghar",
+      dob: "15/06/1992",
+      phone: "+91 98765 43210",
+      email: "member.omf@gmail.com",
+      address: "Nallur, Davangere, Karnataka, India",
+      photo: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80",
+      yt: "https://youtube.com", ig: "https://instagram.com", fb: "https://facebook.com", tw: "https://twitter.com"
+    };
+
+    const transportAssets = ["2-Wheeler", "4-Wheeler", "Car", "Truck", "Room", "Godown", "Warehouse"];
+
+    const feedVideos = [
+      { id:"vid-1", company:"RapidLog India", district:"Davangere • KA", asset:"2W • 4W Req.", title:"Logistics Delivery Partner - Festive Surge", summary:"Daily payout up to ₹1,200/day + fuel incentive.", payout:"₹1,200/day", image:"https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=640&q=80", likes:142, comments:18 },
+      { id:"vid-2", company:"VocalDesk BPO", district:"Remote", asset:"PC / Phone", title:"IT Call Center Associate - Work From Home", summary:"Inbound voice & chat support. Upload voice sample.", payout:"₹18,000/mo", image:"https://images.unsplash.com/photo-1549923746-c502d488b3ea?auto=format&fit=crop&w=640&q=80", likes:98, comments:12 },
+      { id:"vid-3", company:"OMF Media Labs", district:"Pan India", asset:"Watch & Earn", title:"Partner Skill Intro & Micro Reward", summary:"Watch B2B orientation video to earn credits.", payout:"₹20–₹50", image:"https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=640&q=80", likes:215, comments:31 },
+      { id:"vid-4", company:"OMF Network", district:"State-Wide", asset:"Share & Earn", title:"OneMillionFamily Referral Program", summary:"Share verified offers & earn per valid referral.", payout:"₹150", image:"https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=640&q=80", likes:176, comments:24 }
+    ];
+
+    const shareOffers = [
+      { company:"RapidLog India", offer:"2W & 4W Rider Onboarding", perShare:"₹5", perClick:"₹2", bonus:"₹150 on Joining", link:"https://projectomf.app/r/rapidlog?ref=" },
+      { company:"VocalDesk BPO", offer:"WFH Support Associate", perShare:"₹4", perClick:"₹1.50", bonus:"₹200 on Selection", link:"https://projectomf.app/r/vocaldesk?ref=" },
+      { company:"OMF Membership", offer:"Invite Verified Family", perShare:"₹2", perClick:"₹1", bonus:"₹100 per Active ID", link:"https://projectomf.app/join?ref=" }
+    ];
+
+    const policies = {
+      about: { title:"About Project OMF", html:"<p>Project OMF (OneMillionFamily) connects verified members with B2B transport, IT call center, technician, Gulf visa, and manpower opportunities.</p>" },
+      guidelines: { title:"Community Guidelines", html:"<ul class='list-disc pl-4 space-y-1'><li>No fake data or fake documents.</li><li>One account per member.</li><li>Respectful communication in Inbox & comments.</li></ul>" },
+      privacy: { title:"Privacy Policy", html:"<p>Your profile, asset records, and bank link are stored locally in this standalone build and shared with B2B partners only when you opt in.</p>" },
+      terms: { title:"Terms & Conditions", html:"<p>B2B partners perform final document and vehicle re-verification before dispatch or payout.</p>" },
+      contact: { title:"Contact Us", html:"<p><strong>Email:</strong> support@onemillionfamily.org<br><strong>Desk:</strong> Davangere, Karnataka, India</p>" },
+      logout: { title:"Logout", html:"<p>Log out of current session?</p>", confirmLabel:"Logout", confirmClass:"bg-slate-800 text-white", onConfirm:"showToast('Logged out');closePolicyModal();" },
+      delete: { title:"Delete Account", html:"<p class='text-red-700 font-semibold'>Erase all local OMF profile, asset, and wallet data?</p>", confirmLabel:"Delete", confirmClass:"bg-red-600 text-white", onConfirm:"deleteLocalData()" }
+    };
+
+    let profile = JSON.parse(localStorage.getItem("omf_profile")) || { ...defaultProfile };
+    let assetsData = JSON.parse(localStorage.getItem("omf_assets")) || {};
+    let inboxData = JSON.parse(localStorage.getItem("omf_inbox")) || [
+      { from:"Admin", text:"Welcome to Project OMF! Please confirm your active district in your ID Card." },
+      { from:"Admin", text:"Question: Do you have a valid RC & photo ready for Transport verification?" }
+    ];
+    let walletData = JSON.parse(localStorage.getItem("omf_wallet")) || { balance:1250, bank:null };
+    let currentAssetName = "2-Wheeler";
+    let tempAssetPhoto = "";
+
+    renderFeed("dashboardFeed", feedVideos, false);
+    renderFeed("watchEarnFeed", feedVideos.slice(2,4).concat(feedVideos.slice(0,1)), true);
+    renderShareCards();
+    renderAssetRowTabs();
+    openAssetEditor(currentAssetName);
+    renderInbox();
+    syncProfileUI();
+    syncWalletUI();
+    loadOtherForms();
+    lucide.createIcons();
+
+    document.addEventListener("click", (e) => {
+      const m = document.getElementById("dotMenu");
+      if (!m.classList.contains("hidden") && !e.target.closest("#dotMenu")) m.classList.add("hidden");
+    });
+
+    function openSidePanel(){ document.getElementById("sidePanelBackdrop").classList.remove("hidden"); document.getElementById("sidePanel").classList.remove("-translate-x-full"); }
+    function closeSidePanel(){ document.getElementById("sidePanelBackdrop").classList.add("hidden"); document.getElementById("sidePanel").classList.add("-translate-x-full"); }
+    function toggleDotMenu(e){ e.stopPropagation(); document.getElementById("dotMenu").classList.toggle("hidden"); }
+
+    function navigateTo(view){
+      document.querySelectorAll(".page-view").forEach(el => el.classList.add("hidden"));
+      document.getElementById("view-" + view).classList.remove("hidden");
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        if (btn.dataset.nav === view) {
+          btn.classList.add("bg-teal-50", "text-teal-800", "border-teal-200");
+          btn.classList.remove("border-transparent");
+        } else {
+          btn.classList.remove("bg-teal-50", "text-teal-800", "border-teal-200");
+        }
+      });
+      closeSidePanel();
+      window.scrollTo({ top:0, behavior:"smooth" });
+      lucide.createIcons();
+    }
+
+    // Compact Single-Row Horizontal Tabs for Transport & Logistics
+    function renderAssetRowTabs(){
+      const el = document.getElementById("assetRowTabs");
+      const savedCount = Object.keys(assetsData).length;
+      document.getElementById("savedAssetCount").innerText = savedCount + " Added";
+      el.innerHTML = transportAssets.map(name => {
+        const saved = !!assetsData[name];
+        const active = name === currentAssetName;
+        return `
+          <button type="button" onclick="openAssetEditor('${name}')"
+            class="flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition-all-200 flex items-center gap-1.5
+            ${active ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : (saved ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-slate-700 border-slate-200')}">
+            <span>${name}</span>
+            ${saved ? `<span class="w-2 h-2 rounded-full ${active ? 'bg-white' : 'bg-emerald-500'}"></span>` : ''}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openAssetEditor(name){
+      currentAssetName = name;
+      renderAssetRowTabs();
+      const saved = assetsData[name] || {};
+      document.getElementById("assetFormTitle").innerText = name + " — Registration Form";
+      const badge = document.getElementById("assetStatusBadge");
+      if (assetsData[name]) {
+        badge.innerText = "Saved / Edit";
+        badge.className = "text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      } else {
+        badge.innerText = "Not Saved";
+        badge.className = "text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600";
+      }
+      document.getElementById("aAgree").checked = !!saved.agree;
+      document.getElementById("aOwnerType").value = saved.ownerType || "Self-Owned";
+      document.getElementById("aAvail").value = saved.avail || "Full Time";
+      document.getElementById("aRC").value = saved.rc || "";
+      document.getElementById("aLicense").value = saved.license || "";
+      document.getElementById("aModel").value = saved.model || "";
+      document.getElementById("aYear").value = saved.year || "";
+      document.getElementById("aInsurance").value = saved.insurance || "Active / Valid";
+      document.getElementById("aDistrict").value = saved.district || "";
+      document.getElementById("aExp").value = saved.exp || "";
+      tempAssetPhoto = saved.photo || "";
+      const prev = document.getElementById("aPhotoPreview");
+      if (tempAssetPhoto) { prev.src = tempAssetPhoto; prev.classList.remove("hidden"); } else { prev.classList.add("hidden"); }
+    }
+
+    function handleAssetPhoto(e){
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = evt => {
+        tempAssetPhoto = evt.target.result;
+        const prev = document.getElementById("aPhotoPreview");
+        prev.src = tempAssetPhoto;
+        prev.classList.remove("hidden");
+      };
+      r.readAsDataURL(f);
+    }
+
+    function saveAssetForm(e){
+      e.preventDefault();
+      assetsData[currentAssetName] = {
+        agree: document.getElementById("aAgree").checked,
+        ownerType: document.getElementById("aOwnerType").value,
+        avail: document.getElementById("aAvail").value,
+        rc: document.getElementById("aRC").value.trim(),
+        license: document.getElementById("aLicense").value.trim(),
+        model: document.getElementById("aModel").value.trim(),
+        year: document.getElementById("aYear").value.trim(),
+        insurance: document.getElementById("aInsurance").value,
+        district: document.getElementById("aDistrict").value.trim(),
+        exp: document.getElementById("aExp").value.trim(),
+        photo: tempAssetPhoto
+      };
+      localStorage.setItem("omf_assets", JSON.stringify(assetsData));
+      openAssetEditor(currentAssetName);
+      showToast(currentAssetName + " saved!");
+    }
+
+    // Inbox
+    function renderInbox(){
+      document.getElementById("inboxMessages").innerHTML = inboxData.map(m => `
+        <div class="rounded-xl p-3 text-xs border ${m.from === 'Admin' ? 'bg-slate-50 border-slate-200' : 'bg-teal-50 border-teal-200 ml-6'}">
+          <p class="text-[9px] font-bold uppercase text-slate-400">${m.from}</p>
+          <p class="text-slate-800 mt-0.5">${m.text}</p>
+        </div>
+      `).join("");
+    }
+    function sendInboxReply(e){
+      e.preventDefault();
+      const inp = document.getElementById("inboxInput");
+      if (!inp.value.trim()) return;
+      inboxData.push({ from: profile.fullName.split(" ")[0], text: inp.value.trim() });
+      localStorage.setItem("omf_inbox", JSON.stringify(inboxData));
+      inp.value = "";
+      renderInbox();
+      showToast("Reply sent");
+    }
+
+    // Wallet
+    function syncWalletUI(){
+      const fmt = "₹" + Number(walletData.balance).toFixed(2);
+      document.getElementById("walletBalanceText").innerText = fmt;
+      document.getElementById("walletPageBalance").innerText = fmt;
+      document.getElementById("bankStatusBadge").innerText = walletData.bank ? "Bank Linked" : "Bank Not Linked";
+      if (walletData.bank) {
+        bHolder.value = walletData.bank.holder;
+        bAccount.value = walletData.bank.account;
+        bIfsc.value = walletData.bank.ifsc;
+      }
+    }
+    function saveBankAccount(e){
+      e.preventDefault();
+      walletData.bank = { holder: bHolder.value.trim(), account: bAccount.value.trim(), ifsc: bIfsc.value.trim() };
+      localStorage.setItem("omf_wallet", JSON.stringify(walletData));
+      syncWalletUI();
+      showToast("Bank linked!");
+    }
+    function requestWithdraw(e){
+      e.preventDefault();
+      if (!walletData.bank) return showToast("Link bank account first");
+      const amt = Number(wAmount.value);
+      if (amt > walletData.balance) return showToast("Insufficient balance");
+      walletData.balance -= amt;
+      localStorage.setItem("omf_wallet", JSON.stringify(walletData));
+      wAmount.value = "";
+      syncWalletUI();
+      showToast("Withdrawal requested: ₹" + amt);
+    }
+
+    // Standard Application Forms Save & Load
+    function handleVoiceFile(e){ if (e.target.files[0]) voiceFileName.innerText = "Uploaded: " + e.target.files[0].name; }
+    function saveCallCenterForm(e){
+      e.preventDefault();
+      const d = {
+        edu: cEducation.value, role: cRole.value, shift: cShift.value, typing: cTyping.value.trim(),
+        lang: cLanguages.value.trim(), setup: cSetup.value, expYears: cExpYears.value,
+        exp: cExperience.value.trim(), voice: voiceFileName.innerText
+      };
+      localStorage.setItem("omf_call", JSON.stringify(d));
+      callSavedBanner.classList.remove("hidden");
+      callSavedBanner.innerText = "Saved (Editable): " + d.role + " • " + d.edu + " • " + d.expYears;
+      showToast("IT Call Center application saved!");
+    }
+
+    function saveTechForm(e){
+      e.preventDefault();
+      const d = {
+        cat: techCategory.value, qual: techQual.value, yrs: techExpYears.value.trim(),
+        tools: techTools.value, area: techArea.value.trim(), cv: techResume.value.trim()
+      };
+      localStorage.setItem("omf_tech", JSON.stringify(d));
+      techSavedBanner.classList.remove("hidden");
+      techSavedBanner.innerText = "Saved (Editable): " + d.cat + " • " + d.yrs + " • " + d.area;
+      showToast("Technician CV saved!");
+    }
+
+    function saveGulfForm(e){
+      e.preventDefault();
+      const d = {
+        passport: gulfPassport.value, country: gulfCountry.value, trade: gulfTrade.value.trim(),
+        exp: gulfExp.value, edu: gulfEdu.value.trim(), notes: gulfNotes.value.trim()
+      };
+      localStorage.setItem("omf_gulf", JSON.stringify(d));
+      gulfSavedBanner.classList.remove("hidden");
+      gulfSavedBanner.innerText = "Saved (Editable): " + d.trade + " • " + d.country;
+      showToast("Gulf Visa profile saved!");
+    }
+
+    function saveManpowerForm(e){
+      e.preventDefault();
+      const d = {
+        cat: manCategory.value, shift: manShift.value, district: manDistrict.value.trim(),
+        join: manJoin.value, exp: manExp.value.trim()
+      };
+      localStorage.setItem("omf_manpower", JSON.stringify(d));
+      manSavedBanner.classList.remove("hidden");
+      manSavedBanner.innerText = "Saved (Editable): " + d.cat + " • " + d.district;
+      showToast("Manpower profile saved!");
+    }
+
+    function loadOtherForms(){
+      const c = JSON.parse(localStorage.getItem("omf_call"));
+      if (c){
+        if(c.edu) cEducation.value=c.edu; if(c.role) cRole.value=c.role; if(c.shift) cShift.value=c.shift;
+        if(c.typing) cTyping.value=c.typing; if(c.lang) cLanguages.value=c.lang; if(c.setup) cSetup.value=c.setup;
+        if(c.expYears) cExpYears.value=c.expYears; if(c.exp) cExperience.value=c.exp; if(c.voice) voiceFileName.innerText=c.voice;
+        callSavedBanner.classList.remove("hidden");
+        callSavedBanner.innerText = "Saved (Editable): " + (c.role||"Support") + " • " + (c.edu||"");
+      }
+      const t = JSON.parse(localStorage.getItem("omf_tech"));
+      if (t){
+        techCategory.value=t.cat; if(t.qual) techQual.value=t.qual; techExpYears.value=t.yrs;
+        if(t.tools) techTools.value=t.tools; if(t.area) techArea.value=t.area; techResume.value=t.cv;
+        techSavedBanner.classList.remove("hidden");
+        techSavedBanner.innerText = "Saved (Editable): " + t.cat + " • " + t.yrs;
+      }
+      const g = JSON.parse(localStorage.getItem("omf_gulf"));
+      if (g){
+        if(g.passport) gulfPassport.value=g.passport; if(g.country) gulfCountry.value=g.country;
+        if(g.trade) gulfTrade.value=g.trade; if(g.exp) gulfExp.value=g.exp;
+        if(g.edu) gulfEdu.value=g.edu; if(g.notes) gulfNotes.value=g.notes;
+        gulfSavedBanner.classList.remove("hidden");
+        gulfSavedBanner.innerText = "Saved (Editable): " + (g.trade||"") + " • " + (g.country||"");
+      }
+      const m = JSON.parse(localStorage.getItem("omf_manpower"));
+      if (m){
+        if(m.cat) manCategory.value=m.cat; if(m.shift) manShift.value=m.shift;
+        if(m.district) manDistrict.value=m.district; if(m.join) manJoin.value=m.join; if(m.exp) manExp.value=m.exp;
+        manSavedBanner.classList.remove("hidden");
+        manSavedBanner.innerText = "Saved (Editable): " + (m.cat||"") + " • " + (m.district||"");
+      }
+    }
+
+    // Feed & Share
+    function renderFeed(containerId, items, isWatch){
+      document.getElementById(containerId).innerHTML = items.map(v => `
+        <article class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+          <div class="relative aspect-16-9 bg-slate-950 overflow-hidden">
+            <div class="absolute inset-0 bg-cover bg-center" style="background-image:url('${v.image}')"></div>
+            <div class="absolute top-2.5 left-2.5 right-2.5 flex justify-between text-[9px] font-bold">
+              <span class="bg-teal-600 text-white px-2 py-0.5 rounded">${v.company}</span>
+              <span class="bg-slate-900/80 text-white px-2 py-0.5 rounded">${v.district}</span>
+            </div>
+            <div class="absolute bottom-2 right-2.5 bg-gold-500 text-slate-950 font-bold text-[9px] px-2 py-0.5 rounded">${isWatch ? 'Earn: '+v.payout : v.asset}</div>
+          </div>
+          <div class="p-3 space-y-2">
+            <h3 class="text-sm font-bold text-slate-900">${v.title}</h3>
+            <p class="text-xs text-slate-600">${v.summary}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-semibold text-slate-600">
+              <button onclick="showToast('Liked!')" class="flex items-center gap-1"><i data-lucide="thumbs-up" class="w-4 h-4"></i> ${v.likes}</button>
+              <button onclick="showToast('Comments open in full feed')" class="flex items-center gap-1"><i data-lucide="message-circle" class="w-4 h-4"></i> ${v.comments}</button>
+              <button onclick="shareText('${v.title} - ${v.company} | ID: ${profile.omfId}')" class="flex items-center gap-1"><i data-lucide="share-2" class="w-4 h-4"></i> Share</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    function renderShareCards(){
+      document.getElementById("shareCardsList").innerHTML = shareOffers.map(s => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+          <p class="text-[10px] font-bold text-teal-600 uppercase">${s.company}</p>
+          <h3 class="text-sm font-bold text-slate-900">${s.offer}</h3>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] text-slate-400">Per Share</p><p class="text-xs font-extrabold">${s.perShare}</p></div>
+            <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] text-slate-400">Per Click</p><p class="text-xs font-extrabold text-teal-700">${s.perClick}</p></div>
+            <div class="bg-emerald-50 rounded-xl p-2"><p class="text-[9px] text-emerald-600">Bonus</p><p class="text-[10px] font-bold text-emerald-800">${s.bonus}</p></div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="copyText('${s.link}${profile.omfId}','Link copied!')" class="flex-1 bg-slate-100 py-2 rounded-xl text-xs font-bold border border-slate-200">Copy Link</button>
+            <button onclick="shareText('${s.offer} - ${s.link}${profile.omfId}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold">Share Now</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ID Card & Profile
+    function syncProfileUI(){
+      drawerUserId.innerText = profile.omfId;
+      idUsername.innerText = profile.omfId;
+      idFullName.innerText = profile.fullName;
+      scriptName.innerText = profile.fullName;
+      idDob.innerText = profile.dob;
+      idPhone.innerText = "📞 " + profile.phone;
+      idEmail.innerText = "✉️ " + profile.email;
+      idAddress.innerText = "📍 " + profile.address;
+      idPhoto.src = profile.photo;
+      socialYT.href = profile.yt || "#"; socialIG.href = profile.ig || "#"; socialFB.href = profile.fb || "#"; socialTW.href = profile.tw || "#";
+      pName.value=profile.fullName; pDob.value=profile.dob; pPhone.value=profile.phone; pEmail.value=profile.email; pAddress.value=profile.address;
+      pYT.value=profile.yt; pIG.value=profile.ig; pFB.value=profile.fb; pTW.value=profile.tw;
+    }
+    function openIDCardModal(){ idCardDisplay.classList.remove("hidden"); profileEditForm.classList.add("hidden"); editProfileToggleBtn.innerText="Edit Profile"; idCardModal.classList.remove("hidden"); lucide.createIcons(); }
+    function closeIDCardModal(){ idCardModal.classList.add("hidden"); }
+    function toggleEditProfileMode(){
+      const editing = profileEditForm.classList.contains("hidden");
+      idCardDisplay.classList.toggle("hidden", editing);
+      profileEditForm.classList.toggle("hidden", !editing);
+      editProfileToggleBtn.innerText = editing ? "View Card" : "Edit Profile";
+    }
+    function handlePhotoUpload(e){ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=evt=>{ profile.photo=evt.target.result; }; r.readAsDataURL(f); }
+    function saveProfile(e){
+      e.preventDefault();
+      profile = { ...profile, fullName:pName.value.trim(), dob:pDob.value.trim(), phone:pPhone.value.trim(), email:pEmail.value.trim(), address:pAddress.value.trim(), yt:pYT.value.trim()||"#", ig:pIG.value.trim()||"#", fb:pFB.value.trim()||"#", tw:pTW.value.trim()||"#" };
+      localStorage.setItem("omf_profile", JSON.stringify(profile));
+      syncProfileUI(); toggleEditProfileMode(); showToast("ID Card updated!");
+    }
+    function copyOmfId(){ copyText(profile.omfId, "ID copied: " + profile.omfId); }
+    function shareOmfIdCard(){ shareText(`OMF ID: ${profile.omfId}
+Name: ${profile.fullName}
+DOB: ${profile.dob}
+Phone: ${profile.phone}
+Email: ${profile.email}
+Address: ${profile.address}`); }
+
+    // Policy Modal
+    function openPolicyModal(key){
+      dotMenu.classList.add("hidden");
+      const p = policies[key];
+      policyTitle.innerText = p.title;
+      policyBody.innerHTML = p.html;
+      policyActions.innerHTML = p.confirmLabel
+        ? `<button onclick="closePolicyModal()" class="px-3 py-1.5 bg-slate-200 rounded-lg text-xs font-semibold">Cancel</button><button onclick="${p.onConfirm}" class="px-3 py-1.5 ${p.confirmClass} rounded-lg text-xs font-semibold">${p.confirmLabel}</button>`
+        : `<button onclick="closePolicyModal()" class="px-4 py-1.5 bg-teal-600 text-white rounded-lg text-xs font-semibold">Close</button>`;
+      policyModal.classList.remove("hidden");
+    }
+    function closePolicyModal(){ policyModal.classList.add("hidden"); }
+    function deleteLocalData(){ localStorage.clear(); location.reload(); }
+
+    function shareText(txt){ if (navigator.share) navigator.share({ text:txt }).catch(()=>{}); else copyText(txt, "Copied!"); }
+    function copyText(txt, msg){ if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>showToast(msg)).catch(()=>showToast(msg)); else showToast(msg); }
+    let tTimer;
+    function showToast(msg){ toast.innerText=msg; toast.classList.remove("opacity-0"); toast.classList.add("opacity-100"); clearTimeout(tTimer); tTimer=setTimeout(()=>{ toast.classList.remove("opacity-100"); toast.classList.add("opacity-0"); },2000); }
+  </script>
+</body>
+</html>

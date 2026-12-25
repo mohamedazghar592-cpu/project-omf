@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OMF Admin Desk | Central Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="omf-config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background: #F1F5F9; -webkit-font-smoothing: antialiased; }
+    html, body { overflow-x: hidden; width: 100%; margin: 0; padding: 0; box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: inherit; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- PIN LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-[360px] bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-xl bg-teal-600 text-white font-extrabold text-sm flex items-center justify-center mx-auto shadow-md">OMF</div>
+        <h1 class="text-lg font-extrabold text-slate-900">Admin Control Desk</h1>
+        <p class="text-xs text-slate-500">Controls both <strong>index.html</strong> &amp; <strong>hire.html</strong></p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Admin PIN / Password</label>
+          <input type="password" id="adminPinInput" required placeholder="Enter Admin PIN (Default: 2026)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500">
+        </div>
+        <p id="loginError" class="hidden text-xs text-red-600 font-semibold text-center">Invalid PIN. Please try again.</p>
+        <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">Unlock Admin Desk</button>
+      </form>
+      <p class="text-[10px] text-center text-slate-400">Change default PIN anytime in <code class="bg-slate-100 px-1 rounded">omf-config.js</code></p>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN APP -->
+  <div id="adminApp" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-md">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-teal-500 text-slate-950 font-extrabold text-xs flex items-center justify-center flex-shrink-0">OMF</div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold leading-tight truncate">OMF Admin Desk</h1>
+          <p class="text-[10px] text-teal-300 leading-none">Mode: <span id="configModeBadge">local</span></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <button onclick="exportBackup()" class="bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+        </button>
+        <button onclick="logoutAdmin()" class="bg-red-500/20 hover:bg-red-500/30 text-red-200 text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Lock</button>
+      </div>
+    </header>
+
+    <nav class="sticky top-[56px] z-30 bg-white border-b border-slate-200 px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchTab('members')" data-tab="members" class="tab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white">Member Board</button>
+      <button onclick="switchTab('approvals')" data-tab="approvals" class="tab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 flex items-center gap-1">
+        Hire Queue <span id="pendingCount" class="bg-amber-500 text-slate-950 text-[9px] px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('live')" data-tab="live" class="tab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Live OMF Offers</button>
+      <button onclick="switchTab('inbox')" data-tab="inbox" class="tab-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 flex items-center gap-1">
+        Inbox Chat <span id="inboxUnreadCount" class="hidden bg-rose-600 text-white text-[9px] px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+    </nav>
+
+    <main class="flex-1 w-full max-w-[960px] mx-auto p-3.5 space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <p class="text-[10px] font-bold uppercase text-slate-400">Total Members</p>
+          <p id="kpiMembers" class="text-lg font-extrabold text-slate-900">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <p class="text-[10px] font-bold uppercase text-slate-400">Hire Pending</p>
+          <p id="kpiPending" class="text-lg font-extrabold text-amber-600">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <p class="text-[10px] font-bold uppercase text-slate-400">Live on OMF</p>
+          <p id="kpiLive" class="text-lg font-extrabold text-teal-600">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3">
+          <p class="text-[10px] font-bold uppercase text-slate-400">Assets Logged</p>
+          <p id="kpiAssets" class="text-lg font-extrabold text-indigo-600">0</p>
+        </div>
+      </div>
+
+      <!-- TAB 1: MEMBER BOARD -->
+      <section id="tab-members" class="admin-tab space-y-3 animate-fade-in">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Search &amp; Filter Members</h2>
+            <button onclick="resetFilters()" class="text-[10px] font-bold text-teal-700">Reset</button>
+          </div>
+          <input type="text" id="mSearch" oninput="renderMembers()" placeholder="Search Name, OMF ID, Phone, District..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="mCategory" onchange="renderMembers()" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+              <option value="ALL">All Categories</option>
+              <option value="Transport & Logistics">Transport &amp; Logistics</option>
+              <option value="IT Call Center">IT Call Center</option>
+              <option value="Field Technician">Field Technician</option>
+              <option value="Gulf Visa Desk">Gulf Visa Desk</option>
+              <option value="Manpower Hub">Manpower Hub</option>
+            </select>
+            <select id="mAsset" onchange="renderMembers()" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+              <option value="ALL">All Assets (2W/4W/Truck/Space)</option>
+              <option value="2-Wheeler">2-Wheeler</option>
+              <option value="4-Wheeler">4-Wheeler</option>
+              <option value="Car">Car</option>
+              <option value="Truck">Truck</option>
+              <option value="Room">Room</option>
+              <option value="Godown">Godown</option>
+              <option value="Warehouse">Warehouse</option>
+            </select>
+            <input type="text" id="mDistrict" oninput="renderMembers()" placeholder="Filter District (e.g. Davangere)" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+          </div>
+        </div>
+        <div id="memberList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 2: HIRE QUEUE -->
+      <section id="tab-approvals" class="admin-tab hidden space-y-3 animate-fade-in">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+          <strong>Flow:</strong> Requests from <code class="bg-white px-1 rounded">hire.html</code> land here. Click <strong>Approve &amp; Push to OMF</strong> to publish to <code class="bg-white px-1 rounded">index.html</code>, or <strong>Message</strong> to chat directly with that company.
+        </div>
+        <div id="approvalList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 3: LIVE OMF OFFERS -->
+      <section id="tab-live" class="admin-tab hidden space-y-3 animate-fade-in">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Published on Member Dashboard</h2>
+          <span class="text-[10px] text-slate-500">Synced via <code class="bg-slate-200 px-1 rounded">omf_approved_offers</code></span>
+        </div>
+        <div id="liveOfferList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 4: CLEAN INBOX (LIST VIEW -> SINGLE CHAT VIEW) -->
+      <section id="tab-inbox" class="admin-tab hidden space-y-3 animate-fade-in">
+        <!-- LIST VIEW -->
+        <div id="inboxListView" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Company Messages</h2>
+            <span class="text-[10px] text-slate-400">Tap any company to chat</span>
+          </div>
+          <div id="cleanInboxList" class="space-y-2"></div>
+        </div>
+
+        <!-- SINGLE CLEAN CHAT VIEW -->
+        <div id="inboxChatView" class="hidden bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button onclick="backToInboxList()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 flex-shrink-0">
+                ← Back
+              </button>
+              <div class="min-w-0">
+                <h3 id="chatHeaderName" class="text-sm font-bold text-slate-900 truncate">Company</h3>
+                <p id="chatHeaderEmail" class="text-[10px] font-mono text-indigo-600 truncate"></p>
+              </div>
+            </div>
+          </div>
+
+          <div id="chatMessagesBox" class="space-y-2 max-h-[380px] overflow-y-auto pr-1 text-xs"></div>
+
+          <form onsubmit="sendActiveChatReply(event)" class="flex gap-2 pt-2 border-t border-slate-100">
+            <input type="text" id="chatReplyInput" required placeholder="Type reply..." class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs">Send</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Member Detail Modal -->
+  <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-[440px] max-h-[88vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-4 space-y-3 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 id="mmName" class="text-sm font-bold text-slate-900">Member Details</h3>
+        <button onclick="closeMemberModal()" class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="mmBody" class="text-xs space-y-2.5 text-slate-700"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none z-50">Done!</div>
+
+  <script>
+    const CFG = window.OMF_CONFIG || {
+      mode: "local",
+      adminPin: "2026",
+      keys: {
+        profile: "omf_profile", assets: "omf_assets", inbox: "omf_inbox",
+        members: "omf_members_db", hireRequests: "omf_hire_requests",
+        approvedOffers: "omf_approved_offers", partnerInboxes: "omf_partner_inboxes"
+      }
+    };
+    const DB = window.OMF_DB || {
+      get: (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } },
+      set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+    };
+
+    const seedMembers = [
+      {
+        omfId: "omf@2026-8492", fullName: "Mohamed Azghar", phone: "+91 98765 43210", email: "member.omf@gmail.com",
+        district: "Davangere", subDistrict: "Nallur", state: "Karnataka",
+        categories: ["Transport & Logistics", "IT Call Center"],
+        assets: ["2-Wheeler", "4-Wheeler"],
+        notes: "Valid RC & DL available. Languages: English, Hindi, Kannada."
+      },
+      {
+        omfId: "omf@2026-9014", fullName: "Imran Khan", phone: "+91 99887 76655", email: "imran.omf@gmail.com",
+        district: "Davangere", subDistrict: "Channagiri", state: "Karnataka",
+        categories: ["Transport & Logistics", "Manpower Hub"],
+        assets: ["Truck", "Godown"],
+        notes: "14ft Cargo Truck + 1,200 sq.ft Godown space available."
+      },
+      {
+        omfId: "omf@2026-7731", fullName: "Suresh Gowda", phone: "+91 90011 22334", email: "suresh.tech@gmail.com",
+        district: "Hubballi", subDistrict: "Dharwad", state: "Karnataka",
+        categories: ["Field Technician", "Gulf Visa Desk"],
+        assets: ["2-Wheeler"],
+        notes: "AC & Electrical Technician (6 yrs exp). ECNR Passport ready."
+      }
+    ];
+
+    const seedRequests = [
+      {
+        id: "HR-101", company: "RapidLog India", email: "hr@rapidlog.in",
+        category: "Transport & Logistics", type: "Full Time / Part Time",
+        title: "2W & 4W Parcel Riders Needed — Davangere",
+        description: "Guaranteed daily payout + fuel bonus. Valid DL & RC required.",
+        payout: "₹1,200/day", district: "Davangere", mediaUrl: "",
+        status: "PENDING", createdAt: "2026-12-25"
+      }
+    ];
+
+    let members = [];
+    let hireRequests = [];
+    let approvedOffers = [];
+    let inboxMessages = [];
+    let partnerInboxes = {};
+    let seenPartnerCounts = {};
+    let activeChatEmail = "";
+
+    function getPartnerKey() {
+      return (CFG.keys && CFG.keys.partnerInboxes) || "omf_partner_inboxes";
+    }
+
+    function normalizeEmail(email) {
+      return (email || "").trim().toLowerCase();
+    }
+
+    function getPartnerMsgCount(map) {
+      return Object.values(map || {}).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+    }
+
+    function updateInboxBadge() {
+      const total = getPartnerMsgCount(partnerInboxes);
+      const seenTotal = getPartnerMsgCount(seenPartnerCounts);
+      const unread = Math.max(0, total - seenTotal);
+      const badge = document.getElementById("inboxUnreadCount");
+      if (!badge) return;
+      if (unread > 0) {
+        badge.innerText = unread;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function markThreadSeen(email) {
+      const e = normalizeEmail(email);
+      seenPartnerCounts[e] = (partnerInboxes[e] || []).length;
+      DB.set("omf_admin_seen_partner_counts", seenPartnerCounts);
+      updateInboxBadge();
+    }
+
+    function renderCleanInboxList() {
+      const box = document.getElementById("cleanInboxList");
+      if (!box) return;
+      const emailSet = new Set(Object.keys(partnerInboxes || {}));
+      hireRequests.forEach(r => { if (r.email) emailSet.add(normalizeEmail(r.email)); });
+      const emails = Array.from(emailSet);
+
+      if (!emails.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No company messages yet.</p>`;
+        return;
+      }
+
+      box.innerHTML = emails.map(email => {
+        const msgs = partnerInboxes[email] || [];
+        const last = msgs[msgs.length - 1];
+        const seenLen = typeof seenPartnerCounts[email] === "number" ? seenPartnerCounts[email] : 0;
+        const unread = Math.max(0, msgs.length - seenLen);
+        const req = hireRequests.find(r => normalizeEmail(r.email) === email);
+        const company = req ? req.company : email;
+        return `
+          <button type="button" onclick='openCompanyChat(${JSON.stringify(email)}, ${JSON.stringify(company)})'
+            class="w-full text-left rounded-xl border ${unread ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'} p-3 flex items-center justify-between gap-3 transition">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">${company}</p>
+              <p class="text-[10px] font-mono text-indigo-600 truncate">${email}</p>
+              <p class="text-xs text-slate-600 truncate mt-0.5">${last ? `<strong>${last.from}:</strong> ${last.text}` : "No messages yet"}</p>
+            </div>
+            <div class="flex flex-col items-end gap-1 flex-shrink-0">
+              ${unread ? `<span class="bg-rose-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">${unread} new</span>` : `<span class="text-[10px] text-slate-400">${msgs.length} msg</span>`}
+              <span class="text-[10px] text-teal-700 font-bold">Open →</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openCompanyChat(email, company) {
+      activeChatEmail = normalizeEmail(email);
+      partnerInboxes = DB.get(getPartnerKey(), {});
+      markThreadSeen(activeChatEmail);
+      switchTab("inbox");
+      document.getElementById("inboxListView").classList.add("hidden");
+      document.getElementById("inboxChatView").classList.remove("hidden");
+      document.getElementById("chatHeaderName").innerText = company || activeChatEmail;
+      document.getElementById("chatHeaderEmail").innerText = activeChatEmail;
+      renderActiveChatMessages();
+    }
+
+    function backToInboxList() {
+      activeChatEmail = "";
+      document.getElementById("inboxChatView").classList.add("hidden");
+      document.getElementById("inboxListView").classList.remove("hidden");
+      renderCleanInboxList();
+    }
+
+    function renderActiveChatMessages() {
+      const box = document.getElementById("chatMessagesBox");
+      if (!box || !activeChatEmail) return;
+      const msgs = partnerInboxes[activeChatEmail] || [];
+      box.innerHTML = msgs.length
+        ? msgs.map(m => `
+            <div class="rounded-xl p-2.5 border ${m.from === 'Admin' ? 'bg-teal-50 border-teal-200 ml-8' : 'bg-slate-50 border-slate-200 mr-8'}">
+              <div class="flex items-center justify-between text-[9px] font-bold uppercase text-slate-500">
+                <span>${m.from}</span>
+                <span>${m.time || ""}</span>
+              </div>
+              <p class="text-slate-800 mt-0.5">${m.text}</p>
+            </div>
+          `).join("")
+        : `<p class="text-xs text-slate-400 text-center py-8">No messages yet. Send your first reply below.</p>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendActiveChatReply(e) {
+      e.preventDefault();
+      const inp = document.getElementById("chatReplyInput");
+      const txt = inp.value.trim();
+      if (!txt || !activeChatEmail) return;
+      partnerInboxes = DB.get(getPartnerKey(), {});
+      if (!partnerInboxes[activeChatEmail]) partnerInboxes[activeChatEmail] = [];
+      partnerInboxes[activeChatEmail].push({
+        from: "Admin",
+        text: txt,
+        time: new Date().toLocaleTimeString()
+      });
+      DB.set(getPartnerKey(), partnerInboxes);
+      markThreadSeen(activeChatEmail);
+      inp.value = "";
+      renderActiveChatMessages();
+      showToast("Reply sent to " + activeChatEmail);
+    }
+
+    function initData() {
+      document.getElementById("configModeBadge").innerText = CFG.mode;
+      seenPartnerCounts = DB.get("omf_admin_seen_partner_counts", {});
+      members = DB.get(CFG.keys.members, seedMembers);
+      hireRequests = DB.get(CFG.keys.hireRequests, seedRequests);
+      approvedOffers = DB.get(CFG.keys.approvedOffers, []);
+      inboxMessages = DB.get(CFG.keys.inbox, []);
+      partnerInboxes = DB.get(getPartnerKey(), {});
+      renderAll();
+
+      if (typeof DB.pull === "function") {
+        Promise.all([
+          DB.pull(CFG.keys.hireRequests, hireRequests),
+          DB.pull(CFG.keys.approvedOffers, approvedOffers),
+          DB.pull(getPartnerKey(), partnerInboxes)
+        ]).then(([reqs, offers, pInbox]) => {
+          hireRequests = reqs;
+          approvedOffers = offers;
+          partnerInboxes = pInbox;
+          renderAll();
+        });
+      }
+      if (typeof DB.watch === "function") {
+        DB.watch(CFG.keys.hireRequests, (v) => { hireRequests = v; renderAll(); });
+        DB.watch(CFG.keys.approvedOffers, (v) => { approvedOffers = v; renderAll(); });
+        DB.watch(getPartnerKey(), (v) => {
+          partnerInboxes = v;
+          updateInboxBadge();
+          renderCleanInboxList();
+          if (activeChatEmail) {
+            markThreadSeen(activeChatEmail);
+            renderActiveChatMessages();
+          }
+        });
+      }
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const val = document.getElementById("adminPinInput").value.trim();
+      if (val === CFG.adminPin) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("adminApp").classList.remove("hidden");
+        document.getElementById("loginError").classList.add("hidden");
+        initData();
+        lucide.createIcons();
+      } else {
+        document.getElementById("loginError").classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      document.getElementById("adminApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("adminPinInput").value = "";
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".admin-tab").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + name).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        if (b.dataset.tab === name) {
+          b.classList.add("bg-teal-600", "text-white");
+          b.classList.remove("bg-slate-100", "text-slate-700");
+        } else {
+          b.classList.remove("bg-teal-600", "text-white");
+          b.classList.add("bg-slate-100", "text-slate-700");
+        }
+      });
+      if (name === "inbox") {
+        partnerInboxes = DB.get(getPartnerKey(), {});
+        if (!activeChatEmail) {
+          document.getElementById("inboxChatView").classList.add("hidden");
+          document.getElementById("inboxListView").classList.remove("hidden");
+        }
+        renderCleanInboxList();
+      }
+    }
+
+    function renderAll() {
+      const pending = hireRequests.filter(r => r.status === "PENDING").length;
+      const totalAssets = members.reduce((acc, m) => acc + (m.assets ? m.assets.length : 0), 0);
+      kpiMembers.innerText = members.length;
+      kpiPending.innerText = pending;
+      pendingCount.innerText = pending;
+      kpiLive.innerText = approvedOffers.length;
+      kpiAssets.innerText = totalAssets;
+      renderMembers();
+      renderApprovals();
+      renderLiveOffers();
+      updateInboxBadge();
+      renderCleanInboxList();
+      if (activeChatEmail) renderActiveChatMessages();
+      lucide.createIcons();
+    }
+
+    function resetFilters() {
+      mSearch.value = ""; mCategory.value = "ALL"; mAsset.value = "ALL"; mDistrict.value = "";
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const q = (mSearch.value || "").toLowerCase();
+      const cat = mCategory.value;
+      const ast = mAsset.value;
+      const dist = (mDistrict.value || "").toLowerCase();
+      const filtered = members.filter(m => {
+        const hay = `${m.fullName} ${m.omfId} ${m.phone} ${m.district} ${m.subDistrict} ${(m.assets||[]).join(" ")}`.toLowerCase();
+        if (q && !hay.includes(q)) return false;
+        if (cat !== "ALL" && !(m.categories || []).includes(cat)) return false;
+        if (ast !== "ALL" && !(m.assets || []).includes(ast)) return false;
+        if (dist && !(m.district || "").toLowerCase().includes(dist)) return false;
+        return true;
+      });
+      memberList.innerHTML = filtered.length ? filtered.map(m => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="text-sm font-bold text-slate-900">${m.fullName}</p>
+              <span class="text-[10px] font-mono bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.5 rounded">${m.omfId}</span>
+            </div>
+            <p class="text-[11px] text-slate-600">📍 ${m.subDistrict}, <strong>${m.district}</strong> • 📞 ${m.phone}</p>
+          </div>
+          <button onclick='viewMember(${JSON.stringify(m.omfId)})' class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex-shrink-0">View Full Details</button>
+        </div>
+      `).join("") : `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">No members match your filters.</div>`;
+    }
+
+    function viewMember(id) {
+      const m = members.find(x => x.omfId === id);
+      if (!m) return;
+      mmName.innerText = m.fullName + " (" + m.omfId + ")";
+      mmBody.innerHTML = `
+        <p><strong>Phone:</strong> ${m.phone}</p>
+        <p><strong>Email:</strong> ${m.email}</p>
+        <p><strong>Location:</strong> ${m.subDistrict}, ${m.district}, ${m.state || ""}</p>
+        <p><strong>Assets:</strong> ${(m.assets||[]).join(", ") || "None"}</p>
+      `;
+      memberModal.classList.remove("hidden");
+    }
+    function closeMemberModal() { memberModal.classList.add("hidden"); }
+
+    function renderApprovals() {
+      approvalList.innerHTML = hireRequests.length ? hireRequests.map(r => `
+        <div class="bg-white border ${r.status === 'PENDING' ? 'border-amber-300' : 'border-slate-200'} rounded-2xl p-3.5 shadow-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-teal-50 text-teal-800">${r.category}</span>
+              <h3 class="text-sm font-bold text-slate-900 mt-1">${r.title}</h3>
+              <p class="text-[11px] text-slate-500">${r.company} (${r.email}) • ${r.district} • <strong>${r.payout}</strong></p>
+            </div>
+            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${r.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : r.status === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${r.status}</span>
+          </div>
+          <p class="text-xs text-slate-700">${r.description}</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${r.status === 'PENDING' ? `
+              <button onclick="approveRequest('${r.id}')" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2 rounded-xl">Approve &amp; Push to OMF</button>
+              <button onclick="rejectRequest('${r.id}')" class="bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold px-4 py-2 rounded-xl border border-red-200">Reject</button>
+            ` : ''}
+            <button onclick='openCompanyChat(${JSON.stringify(r.email || "")}, ${JSON.stringify(r.company || "Partner")})' class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-2 rounded-xl border border-indigo-200">Message</button>
+          </div>
+        </div>
+      `).join("") : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500">No hire requests in queue.</div>`;
+    }
+
+    function approveRequest(id) {
+      const r = hireRequests.find(x => x.id === id);
+      if (!r) return;
+      r.status = "APPROVED";
+      approvedOffers.unshift({ ...r, approvedAt: new Date().toISOString().slice(0,10) });
+      DB.set(CFG.keys.hireRequests, hireRequests);
+      DB.set(CFG.keys.approvedOffers, approvedOffers);
+      renderAll();
+      showToast("Approved & pushed to OMF!");
+    }
+
+    function rejectRequest(id) {
+      const r = hireRequests.find(x => x.id === id);
+      if (!r) return;
+      r.status = "REJECTED";
+      DB.set(CFG.keys.hireRequests, hireRequests);
+      renderAll();
+      showToast("Request rejected");
+    }
+
+    function renderLiveOffers() {
+      liveOfferList.innerHTML = approvedOffers.length ? approvedOffers.map((o, i) => `
+        <div class="bg-white border border-teal-200 rounded-2xl p-3.5 shadow-sm flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold uppercase text-teal-600">${o.company} • ${o.category}</p>
+            <h3 class="text-sm font-bold text-slate-900">${o.title}</h3>
+            <p class="text-xs text-slate-600 mt-0.5">${o.description}</p>
+            <p class="text-[10px] text-slate-400 mt-1">Payout: ${o.payout} • District: ${o.district}</p>
+          </div>
+          <button onclick="removeLiveOffer(${i})" class="text-[10px] font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 flex-shrink-0">Remove</button>
+        </div>
+      `).join("") : `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">No approved offers yet.</div>`;
+    }
+
+    function removeLiveOffer(idx) {
+      approvedOffers.splice(idx, 1);
+      DB.set(CFG.keys.approvedOffers, approvedOffers);
+      renderAll();
+      showToast("Removed from live feed");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify({ members, hireRequests, approvedOffers, inboxMessages, partnerInboxes }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "omf-backup.json";
+      a.click();
+      showToast("Backup downloaded!");
+    }
+
+    let tTimer;
+    function showToast(msg) {
+      toast.innerText = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      clearTimeout(tTimer);
+      tTimer = setTimeout(() => { toast.classList.remove("opacity-100"); toast.classList.add("opacity-0"); }, 2000);
+    }
+
+    window.addEventListener("storage", () => {
+      if (!document.getElementById("adminApp").classList.contains("hidden")) {
+        hireRequests = DB.get(CFG.keys.hireRequests, hireRequests);
+        approvedOffers = DB.get(CFG.keys.approvedOffers, approvedOffers);
+        partnerInboxes = DB.get(getPartnerKey(), partnerInboxes);
+        renderAll();
+      }
+    });
+  </script>
+</body>
+</html>
